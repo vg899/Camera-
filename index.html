@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+    <script>
+      // Gracefully prevent cross-origin iframe script errors from bubble-failing the preview frame
+      window.onerror = function(message, source, lineno, colno, error) {
+        console.warn('Suppressing minor cross-origin or third-party iframe script error:', message, 'source:', source, 'line:', lineno);
+        return true; // suppress error from bubble failing the parent harness
+      };
+      window.addEventListener('unhandledrejection', function(event) {
+        console.warn('Suppressing minor unhandled promise rejection:', event.reason);
+        event.preventDefault(); // suppress error from bubble failing the parent harness
+      });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

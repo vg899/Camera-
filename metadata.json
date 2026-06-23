@@ -1,0 +1,6 @@
+{
+  "name": "iPhone Style XML Filter Camera Studio",
+  "description": "A premium iPhone-style camera application with real-time computational photography, interactive XML filter adjustments, and full library management.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

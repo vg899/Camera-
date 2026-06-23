@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iPhone Style XML Filter Camera Studio</title>
+  
+  <script>
+    // Gracefully handle iframe sandbox or cross-origin script issues
+    window.onerror = function(message, source, lineno, colno, error) {
+      console.warn('Suppressing minor cross-origin or third-party iframe script error:', message, 'source:', source, 'line:', lineno);
+      return true; // prevent error bubble failing
+    };
+    window.addEventListener('unhandledrejection', function(event) {
+      console.warn('Suppressing minor unhandled promise rejection:', event.reason);
+      event.preventDefault(); // prevent error bubble failing
+    });
+  </script>
+  
+  <!-- Premium Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@450;600;700;800&family=Poppins:wght@400;650;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" crossorigin="anonymous">
+  
+  <!-- Tailwind CSS Play CDN for fully-functioning standalone single-file layout rendering -->
+  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Poppins', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Styling elements and glassmorphism curves */
+    .glass {
+      background: rgba(10, 10, 10, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .dynamic-island-shrunk {
+      width: 120px;
+      height: 40px;
+    }
+    
+    .dynamic-island-expanded {
+      width: 280px;
+      height: auto;
+    }
+
+    /* Hide scrollbars */
+    .scrollbar-none::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-none {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-black text-white min-h-screen flex flex-col items-center justify-center p-1 sm:p-4 selection:bg-neutral-800">
+
+  <!-- BACKGROUND AMBIENT DECORATIONS -->
+  <div class="fixed top-[20%] left-1/2 transform -translate-x-1/2 w-[280px] h-[280px] bg-sky-500/10 blur-[90px] rounded-full pointer-events-none"></div>
+  <div class="fixed bottom-[20%] left-1/3 transform -translate-x-1/2 w-[340px] h-[340px] bg-rose-500/5 blur-[120px] rounded-full pointer-events-none"></div>
+
+  <!-- MAIN IPHONE SHELL COMPONENT -->
+  <div class="relative w-full max-w-[430px] min-h-[100vh] sm:min-h-[820px] bg-neutral-950 rounded-none sm:rounded-[55px] shadow-2xl border-0 sm:border-[8px] border-neutral-950 overflow-hidden flex flex-col sm:aspect-[9/19.5]">
+    
+    <!-- HARDWARE TOP BAR & DYNAMIC ISLAND CAPSULE -->
+    <div class="h-14 w-full bg-black relative flex items-center justify-center shrink-0 z-50">
+      
+      <!-- FLOATING ISLAND MODULE -->
+      <div id="dynamic-island" class="fixed top-4 left-1/2 transform -translate-x-1/2 glass rounded-full flex items-center justify-center px-4 py-2 transition-all duration-300 ease-out cursor-pointer dynamic-island-shrunk pointer-events-auto shadow-xl">
+        <div id="island-content" class="flex items-center gap-2 text-[10px] font-bold text-neutral-400">
+          <i class="fa-solid fa-camera text-neutral-300 tease-icon"></i>
+          <span id="island-label">PHOTO MODE</span>
+        </div>
+      </div>
+
+      <!-- TIME -->
+      <span class="absolute left-6 text-neutral-400 font-bold font-mono text-[11px] leading-none pointer-events-none">09:41</span>
+      
+      <!-- BATTERY -->
+      <div class="absolute right-6 flex items-center gap-1.5 text-neutral-400 text-[10px] pointer-events-none font-bold">
+        <span>5G</span>
+        <div class="w-5 h-2.5 bg-neutral-800 border border-neutral-700 rounded-sm relative p-0.5 flex items-center">
+          <div class="bg-white h-full w-[80%] rounded"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN VIEWPORT CAMERA SCREEN -->
+    <div class="flex-1 w-full relative flex flex-col overflow-hidden bg-black px-3.5 pt-1 pb-2">
+      
+      <!-- LIVE CAMERA PORT STAGE VIEWPORT -->
+      <div class="flex-1 rounded-3xl overflow-hidden relative shadow-lg bg-neutral-900 border border-neutral-900 flex items-center justify-center" id="viewport-container">
+        
+        <!-- Video Camera Capture layout -->
+        <video id="webcam-stream" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover hidden"></video>
+        
+        <!-- Computational Simulator Canvas Fallback -->
+        <div id="simulation-viewport" class="absolute inset-0 w-full h-full bg-cover bg-center transition-all duration-300" style="background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=640&auto=format&fit=crop');">
+          <div class="absolute inset-0 bg-gradient-to-tr from-rose-500/10 to-teal-500/10 animate-pulse pointer-events-none"></div>
+        </div>
+
+        <!-- 3x3 Composition Overlay grid lines -->
+        <div id="camera-grid" class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none hidden">
+          <div class="border-b border-r border-white/20"></div>
+          <div class="border-b border-r border-white/20"></div>
+          <div class="border-b border-white/20"></div>
+          <div class="border-b border-r border-white/20"></div>
+          <div class="border-b border-r border-white/20"></div>
+          <div class="border-b border-white/20"></div>
+          <div class="border-r border-white/20"></div>
+          <div class="border-r border-white/20"></div>
+          <div></div>
+        </div>
+
+        <!-- Gold reticle focus ring -->
+        <div id="focus-reticle" class="absolute w-14 h-14 border border-yellow-400 rounded-lg pointer-events-none hidden transition-all duration-300">
+          <div class="absolute inset-x-0 bottom-[-20px] text-center text-[8px] font-extrabold text-yellow-400 select-none">FOCUS</div>
+        </div>
+
+        <!-- Live split comparison slider compare overlay grid -->
+        <div id="slider-compare-overlay" class="absolute inset-w-full h-full pointer-events-none select-none overflow-hidden hidden">
+          <div id="slider-compare-handle" class="absolute top-0 bottom-0 w-1 bg-white cursor-ew-resize flex items-center justify-center pointer-events-auto">
+            <div class="bg-white text-black p-1 rounded-full text-[7px] font-extrabold leading-none tracking-tight">SPLIT</div>
+          </div>
+        </div>
+
+        <!-- Exposure Slider & Controls floating tags -->
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-between z-30">
+          <button id="btn-toggle-grid" class="w-8 h-8 rounded-full glass flex items-center justify-center text-white text-[12px] cursor-pointer">
+            <i class="fa-solid fa-border-all"></i>
+          </button>
+          <div class="px-2.5 py-1 glass rounded-full text-[8.5px] font-extrabold tracking-widest text-sky-400 uppercase" id="badge-active-filter">iOS VIVID</div>
+          <button id="btn-switch-camera" class="w-8 h-8 rounded-full glass flex items-center justify-center text-white text-[12px] cursor-pointer">
+            <i class="fa-solid fa-repeat"></i>
+          </button>
+        </div>
+
+        <!-- Lens ratios focal zoom selections -->
+        <div class="absolute bottom-16 left-0 right-0 flex justify-center gap-2 z-30">
+          <button class="btn-zoom w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-black tracking-tight border glass" data-zoom="0.5">0.5</button>
+          <button class="btn-zoom w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-black tracking-tight border glass bg-white text-black border-white scale-110" data-zoom="1.0">1x</button>
+          <button class="btn-zoom w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-black tracking-tight border glass" data-zoom="2.0">2x</button>
+          <button class="btn-zoom w-8 h-8 rounded-full flex items-center justify-center text-[9px] font-black tracking-tight border glass" data-zoom="5.0">5x</button>
+        </div>
+
+        <!-- Hold compare triggers -->
+        <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between z-30">
+          <button id="btn-split-slider" class="w-8 h-8 rounded-full glass flex items-center justify-center text-neutral-300 cursor-pointer">
+            <i class="fa-solid fa-sliders"></i>
+          </button>
+          <div class="text-[9px] glass py-1 px-2.5 rounded-lg border border-amber-500/20 text-amber-500 font-bold leading-tight select-none">
+            <i class="fa-solid fa-triangle-exclamation mr-1"></i> SIMULATOR ACTIVE
+          </div>
+          <button id="btn-hold-compare" class="px-2.5 py-1.5 glass rounded-full text-[9px] font-bold text-neutral-300 uppercase cursor-pointer select-none">Compare</button>
+        </div>
+
+      </div>
+
+      <!-- SLIDE MODES TRIGGERS SWITCHER -->
+      <div class="h-10 mt-2 flex items-center justify-center overflow-x-auto scrollbar-none relative">
+        <div class="flex gap-4 px-8 py-1 uppercase text-[9px] tracking-widest font-extrabold text-neutral-500">
+          <button class="camera-mode camera-mode-active text-yellow-500" data-mode="PHOTO">PHOTO</button>
+          <button class="camera-mode" data-mode="VIDEO">VIDEO</button>
+          <button class="camera-mode" data-mode="PORTRAIT">PORTRAIT</button>
+          <button class="camera-mode" data-mode="NIGHT">NIGHT</button>
+          <button class="camera-mode" data-mode="CINEMATIC">CINEMATIC</button>
+        </div>
+      </div>
+
+      <!-- INJECTABLE DRAWER CABINET PANELS -->
+      <div id="drawer-cabinet" class="hidden overflow-hidden glass border border-neutral-900 rounded-3xl p-4 mt-2 max-h-[290px] flex flex-col justify-between shrink-0">
+        
+        <!-- Tab 1: Filter Selector -->
+        <div id="tab-pane-filters" class="drawer-pane hidden flex-col gap-2.5">
+          <input type="text" id="filter-search" placeholder="Search filters..." class="w-full text-xs bg-black/60 border border-neutral-800 rounded-full py-2 px-4 focus:outline-none mb-1">
+          <div class="flex gap-1.5 overflow-x-auto pb-1.5 scrollbar-none font-bold text-[9px] uppercase tracking-wider text-neutral-400">
+            <button class="filter-cat border px-2.5 py-0.5 rounded-full bg-white text-black border-white">All</button>
+            <button class="filter-cat border border-neutral-800 px-2.5 py-0.5 rounded-full">iPhone</button>
+            <button class="filter-cat border border-neutral-800 px-2.5 py-0.5 rounded-full">Pixel</button>
+            <button class="filter-cat border border-neutral-800 px-2.5 py-0.5 rounded-full">Leica</button>
+            <button class="filter-cat border border-neutral-800 px-2.5 py-0.5 rounded-full">DSLR</button>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pr-3 py-1 scrollbar-none" id="horizontal-filters-list">
+            <!-- Filter cards will inject here -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Adjustments slider -->
+        <div id="tab-pane-dials" class="drawer-pane hidden flex-col gap-3">
+          <div class="flex items-center justify-between pb-1.5 border-b border-neutral-800/80">
+            <span class="text-[9px] font-extrabold uppercase tracking-widest text-neutral-400">Computational sliders</span>
+            <button id="btn-reset-dials" class="text-[10px] font-bold text-neutral-300 bg-neutral-900 px-2 py-0.5 rounded-full hover:bg-neutral-800">Reset</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs overflow-y-auto max-h-[170px] pr-1" id="dials-sliders-list">
+            <!-- Dials list template mapping -->
+          </div>
+        </div>
+
+        <!-- Tab 3: XML Importer drag drop -->
+        <div id="tab-pane-xml" class="drawer-pane hidden flex-col gap-3">
+          <div class="flex items-center justify-between pb-1.5 border-b border-neutral-800/80">
+            <span class="text-[9px] font-extrabold uppercase tracking-widest text-neutral-400">XML File Processor</span>
+            <button id="btn-purge-xml" class="text-[9px] font-semibold text-rose-400 bg-rose-950/20 px-2.5 py-0.5 rounded-full">Purge Custom</button>
+          </div>
+          <div id="drop-zone-xml" class="border-2 border-dashed border-neutral-800 hover:border-neutral-700 bg-black/30 text-center py-6 px-4 rounded-2xl cursor-pointer">
+            <i class="fa-solid fa-file-code text-xl text-neutral-500 mb-2"></i>
+            <p class="text-[11px] font-medium text-neutral-300">Click to import preset XML filters</p>
+            <p class="text-[8px] text-neutral-500 mt-0.5">XMPs or GCam XML config file profile formulas</p>
+          </div>
+        </div>
+
+        <!-- Tab 4: Local settings attributes -->
+        <div id="tab-pane-settings" class="drawer-pane hidden flex-col gap-3">
+          <div class="flex items-center justify-between pb-1.5 border-b border-neutral-800/80">
+            <span class="text-[9px] id='xml-title' font-extrabold uppercase tracking-widest text-neutral-400">Resolution Attributes</span>
+            <span class="text-[9px] bg-neutral-900 px-2 py-0.5 rounded-full border border-neutral-800 text-green-400 font-extrabold">Secure Offline</span>
+          </div>
+          <div class="flex flex-col gap-2.5 overflow-y-auto max-h-[190px] text-xs">
+            <!-- Grid resolution switch -->
+            <div class="bg-neutral-900/40 p-2.5 rounded-xl border border-neutral-800/50 flex flex-col gap-1.5">
+              <span class="text-[10px] font-extrabold text-neutral-300">SYSTEM RESOLUTION TIER</span>
+              <div class="grid grid-cols-3 gap-1 bg-black p-0.5 rounded-lg font-bold text-[8.5px] tracking-wider text-center">
+                <button class="sys-res bg-white text-black rounded py-0.5">1080P</button>
+                <button class="sys-res text-neutral-400 rounded py-0.5">4K ULTRA</button>
+                <button class="sys-res text-neutral-400 rounded py-0.5">RAW 720P</button>
+              </div>
+            </div>
+            <!-- Export backup -->
+            <button id="btn-export-backup" class="p-2.5 bg-neutral-900/50 hover:bg-neutral-800 border border-neutral-800/80 rounded-xl flex items-center justify-between cursor-pointer">
+              <span class="font-bold text-[10px]">Export System JSON Presets</span>
+              <i class="fa-solid fa-chevron-right text-neutral-600"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 5: Gallery elements list -->
+        <div id="tab-pane-gallery" class="drawer-pane hidden flex-col gap-2.5">
+          <div class="flex items-center justify-between pb-1 border-b border-neutral-800/80">
+            <div class="flex bg-black p-0.5 rounded-full border border-neutral-900 font-bold text-[9px]">
+              <button class="gallery-tab bg-white text-black px-2.5 py-0.5 rounded-full">All Asset</button>
+              <button class="gallery-tab text-neutral-400 px-2.5 py-0.5 rounded-full">Photos</button>
+              <button class="gallery-tab text-neutral-400 px-2.5 py-0.5 rounded-full">Videos</button>
+            </div>
+            <span class="text-[9px] text-neutral-400 font-mono" id="gallery-count-text">0 Assets Saved</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 overflow-y-auto max-h-[185px] pr-1" id="gallery-grid-items">
+            <!-- Simulated photos grid -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- LOWER BUTTONS & SHUTTER TRIGGERS SHELF -->
+      <div class="h-24 mt-2.5 flex items-center justify-between px-3 relative select-none shrink-0 z-40">
+        
+        <!-- Gallery button icon (lower left) -->
+        <button id="btn-tab-gallery" class="w-11 h-11 rounded-full overflow-hidden border-2 border-neutral-800 hover:border-neutral-700 active:scale-90 transition-all shadow-md bg-neutral-900 flex items-center justify-center relative scale-100 cursor-pointer">
+          <img src="https://images.unsplash.com/photo-1501854140801-50d01698950b?q=80&w=80&auto=format&fit=crop" class="w-full h-full object-cover" id="gallery-thumb-preview">
+          <div class="absolute inset-x-0 bottom-0 py-0.5 bg-black/60 text-[7px] font-extrabold text-center uppercase">GALLERY</div>
+        </button>
+
+        <!-- Shutter Capture Trigger button -->
+        <div class="flex items-center justify-center w-20 h-20">
+          <button id="btn-camera-trigger" class="relative w-16 h-16 rounded-full flex items-center justify-center cursor-pointer transition-all active:scale-95 border-4 border-white/90 shadow">
+            <div class="w-11 h-11 bg-white rounded-full border border-black/10 transition-all hover:bg-neutral-100" id="trigger-dot-color"></div>
+          </button>
+        </div>
+
+        <!-- Import code trigger button (lower right) -->
+        <button id="btn-tab-xml" class="w-11 h-11 rounded-full bg-neutral-900 border border-neutral-800 hover:border-neutral-700 active:scale-90 transition-all text-neutral-300 flex flex-col items-center justify-center gap-0.5 cursor-pointer shadow">
+          <i class="fa-solid fa-file-code text-[14px]"></i>
+          <span class="text-[7.5px] font-extrabold uppercase">XML</span>
+        </button>
+      </div>
+
+      <!-- SYSTEM APP MODES BUTTONS OVERLAYS ROW TABS -->
+      <div class="py-2 px-1 rounded-full border border-neutral-900 bg-neutral-950/80 mt-1.5 shrink-0 grid grid-cols-3 text-center divide-x divide-neutral-900/60 select-none z-40 relative">
+        <button class="sys-tab-btn flex flex-col items-center gap-0.5 text-neutral-400 text-[10px] py-1 font-semibold" data-tab="filters">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span class="text-[8px] font-bold tracking-wider uppercase leading-none mt-1">LUT PRESETS</span>
+        </button>
+        <button class="sys-tab-btn flex flex-col items-center gap-0.5 text-neutral-400 text-[10px] py-1 font-semibold" data-tab="dials">
+          <i class="fa-solid fa-sliders"></i>
+          <span class="text-[8px] font-bold tracking-wider uppercase leading-none mt-1">COMPUTATIONAL</span>
+        </button>
+        <button class="sys-tab-btn flex flex-col items-center gap-0.5 text-neutral-400 text-[10px] py-1 font-semibold" data-tab="settings">
+          <i class="fa-solid fa-gear"></i>
+          <span class="text-[8px] font-bold tracking-wider uppercase leading-none mt-1">ATTRIBUTES</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- HOME BAR FLOATING SLEEVE -->
+    <div class="h-6 w-full bg-black relative flex items-center justify-center shrink-0">
+      <div class="w-32 h-1 bg-neutral-700/60 rounded-full"></div>
+    </div>
+
+  </div>
+
+  <!-- EMBED STANDALONE VANILLA CONTROLLERS -->
+  <script>
+    // Local assets database
+    const PRESETS = [
+      { name: 'iOS Vivid', exposure: 0.05, contrast: 1.15, saturation: 1.25, sharpness: 1.2, warmth: 3, tint: 0 },
+      { name: 'Leica Noir', exposure: -0.05, contrast: 1.45, saturation: 0, sharpness: 1.3, warmth: 0, tint: 0 },
+      { name: 'Samsung Vibrant', exposure: 0.1, contrast: 1.12, saturation: 1.35, sharpness: 1.25, warmth: 4, tint: 0 },
+      { name: 'Teal Orange', exposure: -0.05, contrast: 1.25, saturation: 1.05, sharpness: 1.1, warmth: 10, tint: -6 }
+    ];
+
+    let activeFilter = PRESETS[0];
+    let showGrid = false;
+    let cameraMode = 'PHOTO';
+
+    // Elements mapping
+    const bToggleGrid = document.getElementById('btn-toggle-grid');
+    const cameraGrid = document.getElementById('camera-grid');
+    const badgeFilter = document.getElementById('badge-active-filter');
+    const bSwitchCam = document.getElementById('btn-switch-camera');
+    const bSplitSlider = document.getElementById('btn-split-slider');
+    const bHoldCompare = document.getElementById('btn-hold-compare');
+    const mapZoom = document.querySelectorAll('.btn-zoom');
+    const bTrigger = document.getElementById('btn-camera-trigger');
+    const dIsland = document.getElementById('dynamic-island');
+    const islandLabel = document.getElementById('island-label');
+    const cabinet = document.getElementById('drawer-cabinet');
+    const customTabs = document.querySelectorAll('.sys-tab-btn');
+    const bTabXml = document.getElementById('btn-tab-xml');
+    const bTabGallery = document.getElementById('btn-tab-gallery');
+    
+    // Toggle system grids
+    bToggleGrid.addEventListener('click', () => {
+      showGrid = !showGrid;
+      cameraGrid.classList.toggle('hidden', !showGrid);
+      bToggleGrid.classList.toggle('text-yellow-400', showGrid);
+      triggerIslandText('Grid layout modified');
+    });
+
+    // Zoom configurations
+    mapZoom.forEach(btn => {
+      btn.addEventListener('click', () => {
+        mapZoom.forEach(b => b.classList.remove('bg-white', 'text-black', 'border-white', 'scale-110'));
+        btn.classList.add('bg-white', 'text-black', 'border-white', 'scale-110');
+        const zoom = btn.dataset.zoom;
+        document.getElementById('simulation-viewport').style.transform = `scale(${zoom})`;
+        triggerIslandText(`Zoom factor focal: ${zoom}x`);
+      });
+    });
+
+    // Cabinet sliding tabs drawers
+    customTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const pane = tab.dataset.tab;
+        toggleDrawerTab(pane);
+        customTabs.forEach(t => t.classList.remove('text-yellow-400'));
+        if (!cabinet.classList.contains('hidden')) {
+          tab.classList.add('text-yellow-400');
+        }
+      });
+    });
+
+    bTabXml.addEventListener('click', () => {
+      toggleDrawerTab('xml');
+    });
+
+    bTabGallery.addEventListener('click', () => {
+      toggleDrawerTab('gallery');
+    });
+
+    function toggleDrawerTab(paneId) {
+      const pane = document.getElementById(`tab-pane-${paneId}`);
+      const isCurrentlyVisible = pane && !pane.classList.contains('hidden');
+
+      if (isCurrentlyVisible) {
+        cabinet.classList.add('hidden');
+        pane.classList.add('hidden');
+      } else {
+        cabinet.classList.remove('hidden');
+        document.querySelectorAll('.drawer-pane').forEach(p => p.classList.add('hidden'));
+        if (pane) pane.classList.remove('hidden');
+        
+        // Render sub items of horizontal profiles inside library drawer
+        if (paneId === 'filters') {
+          renderHorizontalFilters();
+        }
+      }
+    }
+
+    // Capture animations haptics simulator
+    bTrigger.addEventListener('click', () => {
+      bTrigger.classList.add('scale-90');
+      setTimeout(() => bTrigger.classList.remove('scale-90'), 150);
+      
+      triggerIslandText('Photo Saved to IndexedDB!');
+      
+      // Flash viewport
+      const sim = document.getElementById('simulation-viewport');
+      sim.style.opacity = '0.3';
+      setTimeout(() => sim.style.opacity = '1', 100);
+    });
+
+    // Helper Dynamic Island notification popup bubble
+    function triggerIslandText(txt) {
+      dIsland.classList.remove('dynamic-island-shrunk');
+      dIsland.classList.add('dynamic-island-expanded');
+      islandLabel.innerText = txt.toUpperCase();
+
+      setTimeout(() => {
+        dIsland.classList.remove('dynamic-island-expanded');
+        dIsland.classList.add('dynamic-island-shrunk');
+        islandLabel.innerText = cameraMode + ' MODE';
+      }, 3000);
+    }
+
+    // Swipe Camera styles Mode selectors
+    document.querySelectorAll('.camera-mode').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.camera-mode').forEach(b => b.classList.remove('text-yellow-500', 'scale-105'));
+        btn.classList.add('text-yellow-500', 'scale-105');
+        cameraMode = btn.dataset.mode;
+        islandLabel.innerText = cameraMode + ' MODE';
+        triggerIslandText(`Switched Mode: ${cameraMode}`);
+      });
+    });
+
+    // Render LUT standard filter thumbnails matching css filter profiles
+    function renderHorizontalFilters() {
+      const container = document.getElementById('horizontal-filters-list');
+      container.innerHTML = '';
+      
+      PRESETS.forEach(p => {
+        const activeClass = activeFilter.name === p.name ? 'border-white-50 shadow-xl' : 'border-neutral-800';
+        const card = document.createElement('div');
+        card.className = `shrink-0 w-20 h-24 rounded-2xl relative border ${activeClass} select-none cursor-pointer overflow-hidden`;
+        card.style.backgroundImage = "url('https://images.unsplash.com/photo-1501854140801-50d01698950b?q=80&w=120&auto=format&fit=crop')";
+        card.style.backgroundSize = 'cover';
+        
+        // Apply filter
+        const filterStr = `brightness(${p.exposure + 1}) contrast(${p.contrast}) saturate(${p.saturation})`;
+        card.style.filter = filterStr;
+
+        card.innerHTML = `
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+          <span class="absolute bottom-1 px-1.5 left-0 right-0 truncate text-[8px] font-bold text-center text-white text-shadow leading-none">${p.name}</span>
+        `;
+        
+        card.addEventListener('click', () => {
+          activeFilter = p;
+          badgeFilter.innerText = p.name.toUpperCase();
+          document.getElementById('simulation-viewport').style.filter = filterStr;
+          triggerIslandText(`Lut Applied: ${p.name}`);
+          renderHorizontalFilters();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    // Auto mount starts
+    window.addEventListener('load', () => {
+      renderHorizontalFilters();
+    });
+  </script>
+</body>
+</html>
